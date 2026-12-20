@@ -5,6 +5,7 @@ const CATEGORIES = ['麺類', '調味料', '菓子', '地酒', '工芸', '詰め
 const TAX_CLASSES = ['食品', 'お酒', '雑貨'];
 const PHOTO_KEYS = ['dry', 'fresh', 'oil', 'soy', 'sugar', 'sake', 'fan', 'gloves', 'chopsticks'];
 const SHIPPING_STATES = ['受付済み', '発送準備中', '発送済み'];
+const MAX_QUANTITY_PER_PRODUCT = 10;
 
 function product(int $id): ?array
 {
