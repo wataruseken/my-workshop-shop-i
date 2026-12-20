@@ -24,6 +24,20 @@ if ($ifEmpty) {
         if (!$giftFeeColumnExists) {
             $pdo->exec('ALTER TABLE orders ADD gift_fee INT UNSIGNED NOT NULL DEFAULT 0 AFTER shipping');
         }
+        $couponCodeColumnExists = query(
+            "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'orders' AND column_name = 'coupon_code'",
+        )->fetchColumn();
+        if (!$couponCodeColumnExists) {
+            $pdo->exec("ALTER TABLE orders ADD coupon_code VARCHAR(32) NOT NULL DEFAULT '' AFTER gift_fee");
+        }
+        $couponDiscountColumnExists = query(
+            "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'orders' AND column_name = 'coupon_discount'",
+        )->fetchColumn();
+        if (!$couponDiscountColumnExists) {
+            $pdo->exec(
+                'ALTER TABLE orders ADD coupon_discount INT UNSIGNED NOT NULL DEFAULT 0 AFTER coupon_code',
+            );
+        }
     }
     if (
         query(

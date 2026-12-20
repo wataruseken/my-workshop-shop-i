@@ -38,6 +38,7 @@ function createOrder(
     string $date,
     string $note,
     bool $giftWrap = false,
+    string $couponCode = '',
 ): int {
     $pdo = db();
     $pdo->beginTransaction();
@@ -61,13 +62,27 @@ function createOrder(
             }
             $subtotal += $row['unit'] * $row['quantity'];
         }
-        $shipping = shippingFee($subtotal);
+        $discount = couponDiscount($rows, $couponCode);
+        $discountedSubtotal = $subtotal - $discount;
+        $shipping = shippingFee($discountedSubtotal);
         $giftFee = giftFee($giftWrap);
-        $total = $subtotal + $shipping + $giftFee;
+        $total = $discountedSubtotal + $shipping + $giftFee;
         $reference = dummyPayment($key, $total);
         query(
-            'INSERT INTO orders (member_id,checkout_key,payment_reference,ordered_at,address,delivery_date,note,subtotal,shipping,gift_fee) VALUES (?,?,?,NOW(),?,?,?,?,?,?)',
-            [$member, $key, $reference, $address, $date ?: null, $note, $subtotal, $shipping, $giftFee],
+            'INSERT INTO orders (member_id,checkout_key,payment_reference,ordered_at,address,delivery_date,note,subtotal,shipping,gift_fee,coupon_code,coupon_discount) VALUES (?,?,?,NOW(),?,?,?,?,?,?,?,?)',
+            [
+                $member,
+                $key,
+                $reference,
+                $address,
+                $date ?: null,
+                $note,
+                $subtotal,
+                $shipping,
+                $giftFee,
+                $couponCode,
+                $discount,
+            ],
         );
         $id = (int) $pdo->lastInsertId();
         foreach ($rows as $row) {

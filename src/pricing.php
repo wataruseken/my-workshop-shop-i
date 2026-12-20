@@ -15,3 +15,22 @@ function giftFee(bool $giftWrap): int
 {
     return $giftWrap ? 330 : 0;
 }
+
+function couponDiscount(array $rows, string $couponCode): int
+{
+    if ($couponCode === '') {
+        return 0;
+    }
+    if ($couponCode !== 'SANUKI10') {
+        throw new DomainException('クーポンコードを確認してください。');
+    }
+
+    $eligibleSubtotal = 0;
+    foreach ($rows as $row) {
+        if ($row['tax_class'] !== 'お酒') {
+            $eligibleSubtotal += $row['unit'] * $row['quantity'];
+        }
+    }
+
+    return intdiv($eligibleSubtotal, 10);
+}

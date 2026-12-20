@@ -23,11 +23,18 @@ $subtotal = 0;
 foreach ($rows as $row) {
     $subtotal += $row['unit'] * $row['quantity'];
 }
+$couponCode = (string) ($_SESSION['coupon_code'] ?? '');
+try {
+    $discount = couponDiscount($rows, $couponCode);
+} catch (DomainException) {
+    redirect('/cart.php');
+}
+$discountedSubtotal = $subtotal - $discount;
 $address = input($_POST, 'address');
 $date = input($_POST, 'delivery_date');
 $note = input($_POST, 'note');
 $giftWrap = $post ? input($_POST, 'gift_wrap') === '1' : !empty($_SESSION['checkout']['gift_wrap']);
-$shipping = shippingFee($subtotal);
+$shipping = shippingFee($discountedSubtotal);
 $giftFee = giftFee($giftWrap);
 $tomorrow = (new DateTimeImmutable('tomorrow'))->format('Y-m-d');
 $error = '';
@@ -35,6 +42,8 @@ if ($post) {
     $parsed = DateTimeImmutable::createFromFormat('!Y-m-d', $date);
     if (empty($_SESSION['checkout']) || !hash_equals($_SESSION['checkout']['key'], $key)) {
         $error = 'カートの内容を確認して、もう一度注文してください。';
+    } elseif (!hash_equals((string) ($_SESSION['checkout']['coupon_code'] ?? ''), $couponCode)) {
+        $error = 'クーポンの内容が変わりました。金額を確認してください。';
     } elseif ($address === '' || mb_strlen($address) > 200 || mb_strlen($note) > 500) {
         $error = 'お届け先は200文字以内、配送メモは500文字以内で入力してください。';
     } elseif ($date !== '' && (!$parsed || $parsed->format('Y-m-d') !== $date || $date < $tomorrow)) {
@@ -50,6 +59,7 @@ if ($post) {
                 $date,
                 $note,
                 $giftWrap,
+                $couponCode,
             );
             unset($_SESSION['cart'], $_SESSION['checkout']);
             redirect('/order.php?id=' . $id);
@@ -62,6 +72,7 @@ $_SESSION['checkout'] = [
     'key' => bin2hex(random_bytes(16)),
     'quote' => cartSignature($rows),
     'gift_wrap' => $giftWrap,
+    'coupon_code' => $couponCode,
 ];
 pageStart('注文手続き');
 ?>
@@ -83,6 +94,10 @@ pageStart('注文手続き');
             <input type="checkbox" name="gift_wrap" value="1" <?= $giftWrap ? 'checked' : '' ?>>
             お歳暮用のし付きギフト包装（1注文につき <?= yen(giftFee(true)) ?>）
         </label>
+        <?php if ($couponCode !== ''): ?>
+        <p>適用クーポン <?= h($couponCode) ?>　値引き <?= yen($discount) ?></p>
+        <?php endif; ?>
+        <p><a href="/cart.php">クーポンを変更する</a></p>
         <label>配送メモ（任意）<textarea name="note" maxlength="500"><?= h($note) ?></textarea>
         </label>
         <p>決済方法は研修用ダミー決済です。</p>
@@ -92,9 +107,12 @@ pageStart('注文手続き');
         <h2>注文内容</h2><?php foreach ($rows as $row): ?><p><?= h($row['name']) ?> × <?= $row['quantity'] ?>
             <b><?= yen($row['unit'] * $row['quantity']) ?></b></p>
         <?php endforeach; ?>
+        <?php if ($couponCode !== ''): ?>
+        <p>クーポン値引き（<?= h($couponCode) ?>） <b>−<?= yen($discount) ?></b></p>
+        <?php endif; ?>
         <p>送料 <b><?= yen($shipping) ?></b></p>
         <p>のし付きギフト包装 <b><?= yen($giftFee) ?></b></p>
-        <p>お支払い合計 <strong><?= yen($subtotal + $shipping + $giftFee) ?></strong></p>
+        <p>お支払い合計 <strong><?= yen($discountedSubtotal + $shipping + $giftFee) ?></strong></p>
     </section>
 </div>
 <?php pageEnd(); ?>
