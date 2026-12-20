@@ -8,6 +8,12 @@ date_default_timezone_set('Asia/Tokyo');
 $pdo = db();
 $ifEmpty = in_array('--if-empty', $argv, true);
 if ($ifEmpty) {
+    $productsTableExists = query(
+        "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'products'",
+    )->fetchColumn();
+    if ($productsTableExists) {
+        query("UPDATE products SET tax_class = 'お酒' WHERE name = ?", ['香川の地酒（720ml）']);
+    }
     $ordersTableExists = query(
         "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'orders'",
     )->fetchColumn();
