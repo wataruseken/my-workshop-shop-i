@@ -24,6 +24,12 @@ if ($ifEmpty) {
         if (!$giftFeeColumnExists) {
             $pdo->exec('ALTER TABLE orders ADD gift_fee INT UNSIGNED NOT NULL DEFAULT 0 AFTER shipping');
         }
+        $chilledFeeColumnExists = query(
+            "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'orders' AND column_name = 'chilled_fee'",
+        )->fetchColumn();
+        if (!$chilledFeeColumnExists) {
+            $pdo->exec('ALTER TABLE orders ADD chilled_fee INT UNSIGNED NOT NULL DEFAULT 0 AFTER shipping');
+        }
         $couponCodeColumnExists = query(
             "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'orders' AND column_name = 'coupon_code'",
         )->fetchColumn();

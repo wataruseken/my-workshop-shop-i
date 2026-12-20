@@ -16,6 +16,17 @@ function giftFee(bool $giftWrap): int
     return $giftWrap ? 330 : 0;
 }
 
+function chilledFee(array $rows): int
+{
+    foreach ($rows as $row) {
+        if ((int) $row['chilled'] === 1) {
+            return 330;
+        }
+    }
+
+    return 0;
+}
+
 function couponDiscount(array $rows, string $couponCode): int
 {
     if ($couponCode === '') {

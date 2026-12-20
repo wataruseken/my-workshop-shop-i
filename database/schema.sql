@@ -30,6 +30,7 @@ CREATE TABLE orders (
     note VARCHAR(500) NOT NULL,
     subtotal BIGINT UNSIGNED NOT NULL,
     shipping INT UNSIGNED NOT NULL,
+    chilled_fee INT UNSIGNED NOT NULL DEFAULT 0,
     gift_fee INT UNSIGNED NOT NULL DEFAULT 0,
     coupon_code VARCHAR(32) NOT NULL DEFAULT '',
     coupon_discount INT UNSIGNED NOT NULL DEFAULT 0,

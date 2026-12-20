@@ -62,6 +62,7 @@ try {
 }
 $discountedSubtotal = $subtotal - $discount;
 $shipping = shippingFee($discountedSubtotal);
+$chilledFee = chilledFee($rows);
 pageStart('カート');
 ?>
 <h1>カート</h1><?php if ($error): ?>
@@ -100,7 +101,8 @@ pageStart('カート');
     <p>クーポン値引き（<?= h($couponCode) ?>） <b>−<?= yen($discount) ?></b></p>
     <?php endif; ?>
     <p>送料 <b><?= yen($shipping) ?></b></p>
-    <p>お支払い合計 <strong><?= yen($discountedSubtotal + $shipping) ?></strong></p>
+    <p>クール便料金 <b><?= yen($chilledFee) ?></b></p>
+    <p>お支払い合計 <strong><?= yen($discountedSubtotal + $shipping + $chilledFee) ?></strong></p>
     <?php if ($couponValid): ?>
     <a class="button" href="/checkout.php">注文手続きへ</a>
     <?php endif; ?>
