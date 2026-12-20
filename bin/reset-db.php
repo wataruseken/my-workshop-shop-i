@@ -6,14 +6,27 @@ require __DIR__ . '/../src/payment.php';
 require __DIR__ . '/../database/review-orders.php';
 date_default_timezone_set('Asia/Tokyo');
 $pdo = db();
-if (
-    in_array('--if-empty', $argv, true) &&
-    query(
-        "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'members'",
-    )->fetchColumn() &&
-    query('SELECT COUNT(*) FROM members WHERE is_staff = 1')->fetchColumn()
-) {
-    exit("初期データを確認しました。\n");
+$ifEmpty = in_array('--if-empty', $argv, true);
+if ($ifEmpty) {
+    $ordersTableExists = query(
+        "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'orders'",
+    )->fetchColumn();
+    if ($ordersTableExists) {
+        $giftFeeColumnExists = query(
+            "SELECT COUNT(*) FROM information_schema.columns WHERE table_schema = DATABASE() AND table_name = 'orders' AND column_name = 'gift_fee'",
+        )->fetchColumn();
+        if (!$giftFeeColumnExists) {
+            $pdo->exec('ALTER TABLE orders ADD gift_fee INT UNSIGNED NOT NULL DEFAULT 0 AFTER shipping');
+        }
+    }
+    if (
+        query(
+            "SELECT COUNT(*) FROM information_schema.tables WHERE table_schema = DATABASE() AND table_name = 'members'",
+        )->fetchColumn() &&
+        query('SELECT COUNT(*) FROM members WHERE is_staff = 1')->fetchColumn()
+    ) {
+        exit("初期データを確認しました。\n");
+    }
 }
 $passfile = storageDir() . '/staff-password';
 if (!is_file($passfile)) {
@@ -95,7 +108,7 @@ for ($n = 1; $n <= 5000; $n++) {
     $date = $now->modify('-' . (501 - intdiv($n, 10)) . ' days')->format('Y-m-d 12:00:00');
     $key = bin2hex(random_bytes(16));
     query(
-        'INSERT INTO orders (member_id,checkout_key,payment_reference,ordered_at,address,note,subtotal,shipping,status) VALUES (?,?,?,?,?,?,?,?,?)',
+        'INSERT INTO orders (member_id,checkout_key,payment_reference,ordered_at,address,note,subtotal,shipping,gift_fee,status) VALUES (?,?,?,?,?,?,?,?,?,?)',
         [
             1 + (($n - 1) % 1000),
             $key,
@@ -105,6 +118,7 @@ for ($n = 1; $n <= 5000; $n++) {
             $reviewOrders[$n]['note'] ?? '',
             $unit,
             shippingFee($unit),
+            0,
             '発送済み',
         ],
     );
