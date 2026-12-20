@@ -12,6 +12,9 @@
             <b><?= yen($item['unit_price'] * $item['quantity']) ?></b></p>
     <?php endforeach; ?>
     <p>送料 <b><?= yen((int) $order['shipping']) ?></b></p>
+    <?php if (!empty($order['chilled_fee'])): ?>
+        <p>クール便料金 <b><?= yen((int) $order['chilled_fee']) ?></b></p>
+    <?php endif; ?>
     <?php if (!empty($order['gift_fee'])): ?>
         <p>のし付きギフト包装 <b><?= yen((int) $order['gift_fee']) ?></b></p>
     <?php endif; ?>

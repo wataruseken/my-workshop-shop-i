@@ -30,6 +30,7 @@ try {
     redirect('/cart.php');
 }
 $discountedSubtotal = $subtotal - $discount;
+$chilledFee = chilledFee($rows);
 $address = input($_POST, 'address');
 $date = input($_POST, 'delivery_date');
 $note = input($_POST, 'note');
@@ -111,8 +112,9 @@ pageStart('注文手続き');
         <p>クーポン値引き（<?= h($couponCode) ?>） <b>−<?= yen($discount) ?></b></p>
         <?php endif; ?>
         <p>送料 <b><?= yen($shipping) ?></b></p>
+        <p>クール便料金 <b><?= yen($chilledFee) ?></b></p>
         <p>のし付きギフト包装 <b><?= yen($giftFee) ?></b></p>
-        <p>お支払い合計 <strong><?= yen($discountedSubtotal + $shipping + $giftFee) ?></strong></p>
+        <p>お支払い合計 <strong><?= yen($discountedSubtotal + $shipping + $chilledFee + $giftFee) ?></strong></p>
     </section>
 </div>
 <?php pageEnd(); ?>

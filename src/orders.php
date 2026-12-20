@@ -65,11 +65,12 @@ function createOrder(
         $discount = couponDiscount($rows, $couponCode);
         $discountedSubtotal = $subtotal - $discount;
         $shipping = shippingFee($discountedSubtotal);
+        $chilledFee = chilledFee($rows);
         $giftFee = giftFee($giftWrap);
-        $total = $discountedSubtotal + $shipping + $giftFee;
+        $total = $discountedSubtotal + $shipping + $chilledFee + $giftFee;
         $reference = dummyPayment($key, $total);
         query(
-            'INSERT INTO orders (member_id,checkout_key,payment_reference,ordered_at,address,delivery_date,note,subtotal,shipping,gift_fee,coupon_code,coupon_discount) VALUES (?,?,?,NOW(),?,?,?,?,?,?,?,?)',
+            'INSERT INTO orders (member_id,checkout_key,payment_reference,ordered_at,address,delivery_date,note,subtotal,shipping,chilled_fee,gift_fee,coupon_code,coupon_discount) VALUES (?,?,?,NOW(),?,?,?,?,?,?,?,?,?)',
             [
                 $member,
                 $key,
@@ -79,6 +80,7 @@ function createOrder(
                 $note,
                 $subtotal,
                 $shipping,
+                $chilledFee,
                 $giftFee,
                 $couponCode,
                 $discount,
