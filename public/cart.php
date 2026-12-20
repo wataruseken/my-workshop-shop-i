@@ -5,27 +5,38 @@ require __DIR__ . '/../src/orders.php';
 $_SESSION['cart'] ??= [];
 $error = '';
 if (isPost()) {
-    $id = integer(input($_POST, 'id')) ?? 0;
-    $item = product($id);
     $action = input($_POST, 'action');
-    $quantity = integer(input($_POST, 'quantity'), 0);
-    if ($action === 'remove') {
-        unset($_SESSION['cart'][$id]);
-    } elseif (
-        !$item ||
-        $quantity === null ||
-        $quantity < 1 ||
-        !in_array($action, ['add', 'set'], true)
-    ) {
-        $error = '商品と数量を確認してください。';
+    if ($action === 'coupon') {
+        $_SESSION['coupon_code'] = input($_POST, 'coupon_code');
+        unset($_SESSION['checkout']);
+        try {
+            couponDiscount([], $_SESSION['coupon_code']);
+            redirect('/cart.php');
+        } catch (DomainException $e) {
+            $error = $e->getMessage();
+        }
     } else {
-        $new = $action === 'add' ? ($_SESSION['cart'][$id] ?? 0) + $quantity : $quantity;
-        if ($new > $item['stock']) {
-            $error = '在庫を超える数量は指定できません。';
-        } elseif ($new > MAX_QUANTITY_PER_PRODUCT) {
-            $error = '同じ商品は1注文につき10点までです。';
+        $id = integer(input($_POST, 'id')) ?? 0;
+        $item = product($id);
+        $quantity = integer(input($_POST, 'quantity'), 0);
+        if ($action === 'remove') {
+            unset($_SESSION['cart'][$id]);
+        } elseif (
+            !$item ||
+            $quantity === null ||
+            $quantity < 1 ||
+            !in_array($action, ['add', 'set'], true)
+        ) {
+            $error = '商品と数量を確認してください。';
         } else {
-            $_SESSION['cart'][$id] = $new;
+            $new = $action === 'add' ? ($_SESSION['cart'][$id] ?? 0) + $quantity : $quantity;
+            if ($new > $item['stock']) {
+                $error = '在庫を超える数量は指定できません。';
+            } elseif ($new > MAX_QUANTITY_PER_PRODUCT) {
+                $error = '同じ商品は1注文につき10点までです。';
+            } else {
+                $_SESSION['cart'][$id] = $new;
+            }
         }
     }
     if ($error === '') {
@@ -34,6 +45,23 @@ if (isPost()) {
     }
 }
 $rows = cartRows($_SESSION['cart']);
+$subtotal = 0;
+foreach ($rows as $row) {
+    $subtotal += $row['unit'] * $row['quantity'];
+}
+$couponCode = (string) ($_SESSION['coupon_code'] ?? '');
+$couponValid = true;
+$discount = 0;
+try {
+    $discount = couponDiscount($rows, $couponCode);
+} catch (DomainException $e) {
+    $couponValid = false;
+    if ($error === '') {
+        $error = $e->getMessage();
+    }
+}
+$discountedSubtotal = $subtotal - $discount;
+$shipping = shippingFee($discountedSubtotal);
 pageStart('カート');
 ?>
 <h1>カート</h1><?php if ($error): ?>
@@ -59,11 +87,22 @@ pageStart('カート');
         <button name="action" value="remove" class="link" formnovalidate>削除</button>
     </form>
 </article>
-<?php endforeach; $shipping = shippingFee($subtotal); ?>
+<?php endforeach; ?>
 <section class="summary">
+    <form method="post"><?= csrfField() ?>
+        <label>クーポンコード
+            <input name="coupon_code" value="<?= h($couponCode) ?>" autocomplete="off">
+        </label>
+        <button name="action" value="coupon" class="secondary">クーポンを適用</button>
+    </form>
     <p>商品合計 <b><?= yen($subtotal) ?></b></p>
+    <?php if ($couponCode !== '' && $couponValid): ?>
+    <p>クーポン値引き（<?= h($couponCode) ?>） <b>−<?= yen($discount) ?></b></p>
+    <?php endif; ?>
     <p>送料 <b><?= yen($shipping) ?></b></p>
-    <p>お支払い合計 <strong><?= yen($subtotal + $shipping) ?></strong></p>
+    <p>お支払い合計 <strong><?= yen($discountedSubtotal + $shipping) ?></strong></p>
+    <?php if ($couponValid): ?>
     <a class="button" href="/checkout.php">注文手続きへ</a>
+    <?php endif; ?>
 </section>
 <?php endif; pageEnd(); ?>

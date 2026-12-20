@@ -38,7 +38,10 @@ pageStart('注文・発送管理');
         <h3>注文 #<?= $row['id'] ?>　<?= h($row['name']) ?></h3>
         <p><?= h($row['address']) ?>　希望日 <?= h($row['delivery_date'] ?? '指定なし') ?></p>
         <p><?= h($row['note']) ?></p>
-        <p><?= yen($row['subtotal'] + $row['shipping'] + $row['gift_fee']) ?>　<?= h($row['ordered_at']) ?></p>
+        <?php if (!empty($row['coupon_code'])): ?>
+        <p>クーポン値引き（<?= h($row['coupon_code']) ?>） −<?= yen((int) $row['coupon_discount']) ?></p>
+        <?php endif; ?>
+        <p><?= yen($row['subtotal'] + $row['shipping'] + $row['gift_fee'] - $row['coupon_discount']) ?>　<?= h($row['ordered_at']) ?></p>
     </div>
     <form class="inline" method="post"><?= csrfField() ?>
         <input type="hidden" name="id" value="<?= $row['id'] ?>">
